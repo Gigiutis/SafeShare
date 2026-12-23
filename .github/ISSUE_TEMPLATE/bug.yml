@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a reproducible problem using a synthetic example.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use only fictional examples. For possible privacy leaks, follow SECURITY.md and avoid posting details here.
+  - type: input
+    id: environment
+    attributes:
+      label: SafeShare version, browser and operating system
+      placeholder: SafeShare 1.0.0, Chromium, Linux, standalone HTML
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce with a synthetic file
+      description: Include the file type and whether you used an example, the picker, paste or drag-and-drop.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what you expected
+    validations:
+      required: true

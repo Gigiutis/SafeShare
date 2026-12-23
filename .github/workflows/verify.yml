@@ -1,0 +1,81 @@
+name: Verify SafeShare
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Install PDF inspection tools
+        run: |
+          if ! command -v pdfdetach >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+      - name: Test both entry points using the runner's Chrome
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$CHROMIUM_PATH"
+          npm run verify
+      - name: Package verified files
+        id: version
+        run: |
+          python3 scripts/package.py
+          cp docs/RELEASE.md artifacts/RELEASE.md
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safeshare
+          path: |
+            artifacts/SafeShare.html
+            artifacts/SafeShare-PWA.zip
+            artifacts/SHA256SUMS
+            artifacts/RELEASE.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # A release requires a deliberate, exact versioned commit message on main.
+  # Build code and dependency scripts never run with this job's write permission.
+  publish:
+    needs: verify
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'Gigiutis/SafeShare' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == format('Release SafeShare v{0}', needs.verify.outputs.version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: safeshare
+      - name: Check file digests
+        run: sha256sum --check SHA256SUMS
+      - name: Publish a new release for this verified commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "SafeShare v$VERSION" --notes-file RELEASE.md \
+            SafeShare.html SafeShare-PWA.zip SHA256SUMS

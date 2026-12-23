@@ -1,0 +1,24 @@
+name: Rule, inspector or usability idea
+description: Suggest a focused improvement to local file review.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to catch or do?
+      description: Use fictional data only. Give an example that should match and one that should be left alone.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: What might go wrong?
+      description: Consider false positives, accessibility, offline use or a way to verify the exported copy.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to work on this?
+      options:
+        - "I can help with code"
+        - "I can help with synthetic tests"
+        - "Just sharing the idea"
